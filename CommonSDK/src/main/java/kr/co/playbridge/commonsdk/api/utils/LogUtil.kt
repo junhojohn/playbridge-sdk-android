@@ -125,21 +125,20 @@ class LogUtil private constructor() {
 
         private fun buildLogMsg(message: String?): String {
             val ste = Thread.currentThread().getStackTrace()[5]
-            val sb = StringBuilder()
-            sb.append(message)
-            sb.append(Const.BLANK)
-            sb.append("@")
-            sb.append(ste.className)
-            sb.append(".")
-            sb.append(ste.methodName)
-            sb.append(Const.BLANK)
-            sb.append("in")
-            sb.append(Const.BLANK)
-            sb.append(ste.lineNumber)
-            sb.append(Const.BLANK)
-            sb.append("line.")
-
-
+            val sb = StringBuilder().apply {
+                append(message)
+                append(Const.BLANK)
+                append("@")
+                append(ste.className)
+                append(".")
+                append(ste.methodName)
+                append(Const.BLANK)
+                append("in")
+                append(Const.BLANK)
+                append(ste.lineNumber)
+                append(Const.BLANK)
+                append("line.")
+            }
             return sb.toString()
         }
     }

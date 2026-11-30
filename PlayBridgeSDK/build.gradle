@@ -308,7 +308,6 @@ dependencies {
     implementation libs.rxandroid
     implementation libs.rxjava
 
-    compileOnly files('libs/classes.jar')
     implementation libs.material
     testImplementation libs.junit
     androidTestImplementation libs.androidx.junit
