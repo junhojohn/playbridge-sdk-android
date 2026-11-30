@@ -6,7 +6,7 @@ import kr.co.playbridge.unity.agent.api.PlayBridgeUnitOnInitCompleteListener
 
 internal object PlayBridgeUnityAdsImpl {
 
-    fun init(context: Context, unityOnInitCompleteListener: PlayBridgeUnitOnInitCompleteListener) {
+    fun Init(context: Context, unityOnInitCompleteListener: PlayBridgeUnitOnInitCompleteListener) {
         PlayBridgeAds.init(context) { _ ->
             // TODO: PlayBridgeUnitOnInitCompleteListener 에 콜백 메서드를 정의한 뒤 전달
             //  unityOnInitCompleteListener.onComplete(...)

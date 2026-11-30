@@ -16,8 +16,8 @@ class PlayBridgeBannerView(context: Context) : FrameLayout(context) {
 
     fun show() = impl.show()
 
-    fun setPlayBridgeBannerViewListener(playBridgeBannerViewListener: PlayBridgeBannerViewListener) = impl.setPlayBridgeBannerViewListener(playBridgeBannerViewListener)
+    fun setPlayBridgeBannerViewListener(playBridgeBannerViewListener: PlayBridgeBannerViewListener) =
+        impl.setPlayBridgeBannerViewListener(playBridgeBannerViewListener)
+
     fun destroy() = impl.destroy()
-
-
 }

@@ -4,22 +4,17 @@ import android.content.Context
 import kr.co.playbridge.sdk.ads.PlayBridgeBannerView
 import kr.co.playbridge.sdk.ads.PlayBridgeBannerViewListener
 
-class PlayBridgeUnityBannerViewImpl(context: Context) {
+/** Unity(C#) 호출 규칙에 맞춰 API 클래스와 같은 PascalCase 메서드명을 사용한다. */
+internal class PlayBridgeUnityBannerViewImpl(context: Context) {
 
     private val nativeBannerView = PlayBridgeBannerView(context)
 
-    fun Load() {
-        nativeBannerView.load()
-    }
+    fun Load() = nativeBannerView.load()
 
-    fun Show() {
-        nativeBannerView.show()
-    }
+    fun Show() = nativeBannerView.show()
 
-    fun SetPlayBridgeBannerViewListener(playBridgeBannerViewListener: PlayBridgeBannerViewListener) {
+    fun SetPlayBridgeBannerViewListener(playBridgeBannerViewListener: PlayBridgeBannerViewListener) =
         nativeBannerView.setPlayBridgeBannerViewListener(playBridgeBannerViewListener)
-    }
-    fun Destroy() {
-        nativeBannerView.destroy()
-    }
+
+    fun Destroy() = nativeBannerView.destroy()
 }
