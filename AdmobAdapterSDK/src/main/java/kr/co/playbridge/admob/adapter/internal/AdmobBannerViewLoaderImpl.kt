@@ -5,21 +5,27 @@ import android.content.Context
 import kr.co.playbridge.commonsdk.api.IOnInitCompleteListener
 import kr.co.playbridge.commonsdk.api.IOnInitStatus
 import kr.co.playbridge.commonsdk.api.utils.LogUtil
-import kr.co.playbridge.commonsdk.internal.dto.AdErrorTypeSpec
 import kr.co.playbridge.commonsdk.internal.dto.AdRequestInfo
 import kr.co.playbridge.commonsdk.internal.interfaces.IAdLoader
 import kr.co.playbridge.commonsdk.internal.interfaces.IAdLoaderListener
 
-class AdmobBannerViewLoaderImpl : IAdLoader {
-    init {
-        LogUtil.Companion.e("${AdmobBannerViewLoaderImpl::class.java.simpleName}()")
+internal class AdmobBannerViewLoaderImpl : IAdLoader {
+
+    private companion object {
+        // R8 난독화 후에도 로그에서 알아볼 수 있도록 클래스명 대신 고정 문자열 사용
+        private val TAG = AdmobBannerViewLoaderImpl::class.simpleName
     }
+
+    init {
+        trace("<init>")
+    }
+
     override fun init(
         context: Context,
         iOnInitCompleteListener: IOnInitCompleteListener,
         adRequestInfo: AdRequestInfo
     ) {
-        LogUtil.Companion.e("${AdmobBannerViewLoaderImpl::class.java.simpleName}.init()")
+        trace("init")
         iOnInitCompleteListener.onComplete(IOnInitStatus.STATE_INIT_SUCCESS)
     }
 
@@ -28,67 +34,29 @@ class AdmobBannerViewLoaderImpl : IAdLoader {
         iAdLoaderListener: IAdLoaderListener,
         adRequestInfo: AdRequestInfo
     ) {
-        LogUtil.Companion.e("${AdmobBannerViewLoaderImpl::class.java.simpleName}.load()")
-        if(adRequestInfo == null) {
-            val errorParam = object : AdErrorTypeSpec {
-                override val statusCode: Int = 100
-                override val statusMessage: String = "Network Timeout Occurred"
-                override val errorType = AdErrorTypeSpec.ErrorType.INTERNAL_SDK_ERROR_100
-            }
-            iAdLoaderListener.onLoadAdFailed(errorParam)
-        }else{
-            iAdLoaderListener.onLoadAdSuccess()
-        }
-
+        trace("load")
+        // TODO: Admob 배너 로드 연동. 실패 시 AdErrorTypeSpec 구현체로 onLoadAdFailed() 를 호출한다.
+        iAdLoaderListener.onLoadAdSuccess()
     }
 
-    override fun show(
-        activity: Activity,
-        iAdLoaderListener: IAdLoaderListener,
-        adRequestInfo: AdRequestInfo
-    ) {
-        LogUtil.Companion.e("${AdmobBannerViewLoaderImpl::class.java.simpleName}.show()")
-    }
+    override fun show(activity: Activity, iAdLoaderListener: IAdLoaderListener, adRequestInfo: AdRequestInfo) =
+        trace("show")
 
-    override fun clear(
-        activity: Activity,
-        iAdLoaderListener: IAdLoaderListener,
-        adRequestInfo: AdRequestInfo
-    ) {
-        LogUtil.Companion.e("${AdmobBannerViewLoaderImpl::class.java.simpleName}.clear()")
-    }
+    override fun clear(activity: Activity, iAdLoaderListener: IAdLoaderListener, adRequestInfo: AdRequestInfo) =
+        trace("clear")
 
-    override fun resume(
-        activity: Activity,
-        iAdLoaderListener: IAdLoaderListener,
-        adRequestInfo: AdRequestInfo
-    ) {
-        LogUtil.Companion.e("${AdmobBannerViewLoaderImpl::class.java.simpleName}.resume()")
-    }
+    override fun resume(activity: Activity, iAdLoaderListener: IAdLoaderListener, adRequestInfo: AdRequestInfo) =
+        trace("resume")
 
-    override fun pause(
-        activity: Activity,
-        iAdLoaderListener: IAdLoaderListener,
-        adRequestInfo: AdRequestInfo
-    ) {
-        LogUtil.Companion.e("${AdmobBannerViewLoaderImpl::class.java.simpleName}.pause()")
-    }
+    override fun pause(activity: Activity, iAdLoaderListener: IAdLoaderListener, adRequestInfo: AdRequestInfo) =
+        trace("pause")
 
-    override fun cancel(
-        activity: Activity,
-        iAdLoaderListener: IAdLoaderListener,
-        adRequestInfo: AdRequestInfo
-    ) {
-        LogUtil.Companion.e("${AdmobBannerViewLoaderImpl::class.java.simpleName}.cancel()")
-    }
+    override fun cancel(activity: Activity, iAdLoaderListener: IAdLoaderListener, adRequestInfo: AdRequestInfo) =
+        trace("cancel")
 
-    override fun destroy(
-        activity: Activity,
-        iAdLoaderListener: IAdLoaderListener,
-        adRequestInfo: AdRequestInfo
-    ) {
-        LogUtil.Companion.e("${AdmobBannerViewLoaderImpl::class.java.simpleName}.destroy()")
-    }
+    override fun destroy(activity: Activity, iAdLoaderListener: IAdLoaderListener, adRequestInfo: AdRequestInfo) =
+        trace("destroy")
 
+    private fun trace(method: String) = LogUtil.d("$TAG.$method()")
 
 }
