@@ -1,23 +1,37 @@
 package kr.co.playbridge.commonsdk.internal.viewmodels
 
-import android.annotation.SuppressLint
 import android.content.Context
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import io.reactivex.rxjava3.disposables.CompositeDisposable
+import kr.co.playbridge.commonsdk.api.utils.LogUtil
 import kr.co.playbridge.commonsdk.internal.repositories.AdIdRepository
 
-class DeviceInfoViewModel : ViewModel() {
-    private val deviceInfo : MutableLiveData<String> = MutableLiveData()
-    val _deviceInfo : LiveData<String> = deviceInfo
+internal class DeviceInfoViewModel : ViewModel() {
 
-    private val adIdRepository : AdIdRepository = AdIdRepository()
+    private val adIdRepository = AdIdRepository()
+    private val disposables = CompositeDisposable()
 
-    @SuppressLint("CheckResult")
+    private val _deviceInfo = MutableLiveData<String?>()
+
+    /** 광고 ID(GAID 또는 App Set ID). 조회에 실패하면 null. */
+    val deviceInfo: LiveData<String?> = _deviceInfo
+
     fun loadDeviceInfo(context: Context) {
-        adIdRepository.asyncGetIdfaOrAppSetId(context).subscribe (
-            { result -> deviceInfo.value = result},
-            { error -> deviceInfo.value = "Advertising ID is null."}
+        disposables.add(
+            adIdRepository.getAdvertisingIdOrAppSetId(context.applicationContext)
+                .subscribe(
+                    { adId -> _deviceInfo.value = adId },
+                    { error ->
+                        LogUtil.w("Failed to get advertising id: ${error.message}")
+                        _deviceInfo.value = null
+                    },
+                )
         )
+    }
+
+    override fun onCleared() {
+        disposables.dispose()
     }
 }
