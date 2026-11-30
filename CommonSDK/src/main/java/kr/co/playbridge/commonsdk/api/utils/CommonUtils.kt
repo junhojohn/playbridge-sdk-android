@@ -1,6 +1,5 @@
 package kr.co.playbridge.commonsdk.api.utils
 
-import android.annotation.SuppressLint
 import android.content.Context
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModelProvider
@@ -13,21 +12,20 @@ class CommonUtils private constructor() {
 
     companion object {
 
-        @SuppressLint("CheckResult")
         fun init(context: Context, bridgeListener: IOnInitCompleteListener) {
-
-            val owner = context as? ViewModelStoreOwner
+            val viewModelStoreOwner = context as? ViewModelStoreOwner
                 ?: throw IllegalArgumentException("context must be ViewModelStoreOwner (e.g. ComponentActivity)")
-            val deviceInfoViewModel = ViewModelProvider(owner)[DeviceInfoViewModel::class.java]
-            deviceInfoViewModel.loadDeviceInfo(context)
-            deviceInfoViewModel._deviceInfo.observe(context as LifecycleOwner) { deviceInfo ->
-                LogUtil.d("deviceInfo: ${deviceInfo.toString()}")
-                if(deviceInfo == null || deviceInfo == "Advertising ID is null.") {
-                    bridgeListener.onComplete(IOnInitStatus.STATE_INIT_FAILURE)
-                }else{
-                    bridgeListener.onComplete(IOnInitStatus.STATE_INIT_SUCCESS)
-                }
+            val lifecycleOwner = context as? LifecycleOwner
+                ?: throw IllegalArgumentException("context must be LifecycleOwner (e.g. ComponentActivity)")
+
+            val viewModel = ViewModelProvider(viewModelStoreOwner)[DeviceInfoViewModel::class.java]
+            viewModel.deviceInfo.observe(lifecycleOwner) { adId ->
+                LogUtil.d("deviceInfo: $adId")
+                bridgeListener.onComplete(
+                    if (adId == null) IOnInitStatus.STATE_INIT_FAILURE else IOnInitStatus.STATE_INIT_SUCCESS
+                )
             }
+            viewModel.loadDeviceInfo(context)
         }
     }
 }
