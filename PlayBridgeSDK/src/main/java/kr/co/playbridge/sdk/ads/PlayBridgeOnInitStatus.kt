@@ -8,13 +8,11 @@ enum class PlayBridgeOnInitStatus(_statusCode : Int, _statusMessage : String) {
     var statusCode : Int = _statusCode
     var statusMessage : String = _statusMessage
 
-    override fun toString(): String {
-        return "PlayBridgeStatus(statusCode=$statusCode, statusMessage='$statusMessage')"
-    }
+    override fun toString(): String =
+        "PlayBridgeStatus(statusCode=$statusCode, statusMessage='$statusMessage')"
 
     companion object {
-        fun getEnum(statusCode : Int) : PlayBridgeOnInitStatus? {
-            return PlayBridgeOnInitStatus.entries.find { initStatus -> initStatus.statusCode == statusCode }
-        }
+        fun getEnum(statusCode: Int): PlayBridgeOnInitStatus? =
+            entries.find { it.statusCode == statusCode }
     }
 }

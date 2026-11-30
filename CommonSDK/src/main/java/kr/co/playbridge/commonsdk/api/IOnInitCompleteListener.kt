@@ -1,5 +1,5 @@
 package kr.co.playbridge.commonsdk.api
 
-interface IOnInitCompleteListener {
-    public fun onComplete(status: IOnInitStatus?) : Unit
+fun interface IOnInitCompleteListener {
+    fun onComplete(status: IOnInitStatus?)
 }
