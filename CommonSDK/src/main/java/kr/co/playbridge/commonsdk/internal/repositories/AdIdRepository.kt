@@ -6,33 +6,29 @@ import com.google.android.gms.appset.AppSet
 import com.google.android.gms.tasks.Tasks
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.core.Single
-import io.reactivex.rxjava3.disposables.CompositeDisposable
 import io.reactivex.rxjava3.schedulers.Schedulers
 
-class AdIdRepository {
+internal class AdIdRepository {
 
-    private val compositeDisposable : CompositeDisposable = CompositeDisposable()
-
-    fun asyncGetIdfaOrAppSetId(context: Context) : Single<String> {
-        //TODO 구현
-        return Single.fromCallable {
+    /**
+     * GAID 를 조회하고, 광고 추적이 제한됐거나 GAID 가 없으면 App Set ID 로 대체한다.
+     * 조회는 io 스레드, 결과 전달은 메인 스레드에서 이뤄진다.
+     */
+    fun getAdvertisingIdOrAppSetId(context: Context): Single<String> =
+        Single.fromCallable {
             val info = AdvertisingIdClient.getAdvertisingIdInfo(context)
-            val id = info.id
-            val adId = if (info.isLimitAdTrackingEnabled || id == null ||
-                id == "00000000-0000-0000-0000-000000000000") {
-                Tasks.await(AppSet.getClient(context).appSetIdInfo).id   // 백그라운드 스레드라 블로킹 OK
+            val gaid = info.id
+            if (info.isLimitAdTrackingEnabled || gaid == null || gaid == ZEROED_GAID) {
+                // io 스레드에서 실행되므로 블로킹 대기 가능
+                Tasks.await(AppSet.getClient(context).appSetIdInfo).id
             } else {
-                id
+                gaid
             }
-            adId
         }
             .subscribeOn(Schedulers.io())
             .observeOn(AndroidSchedulers.mainThread())
 
-
-    }
-
-    fun disposeAll() {
-        compositeDisposable.dispose()
+    private companion object {
+        const val ZEROED_GAID = "00000000-0000-0000-0000-000000000000"
     }
 }
