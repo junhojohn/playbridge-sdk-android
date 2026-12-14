@@ -49,19 +49,16 @@ internal object PlayBridgeAdsImpl {
         try {
             CommonUtils.init(context) { status -> onCommonInitComplete(status) }
         } catch (e: RuntimeException) {
-            // context 가 Activity 가 아닌 경우 등. 상태를 되돌려 재시도할 수 있게 한 뒤 기존과 같이 예외를 던진다.
-            synchronized(lock) {
-                state = InitState.NOT_INITIALIZED
-                pendingListeners.clear()
-            }
-            throw e
+            // 예상하지 못한 예외로 매체 앱이 죽지 않도록 실패 콜백으로 전환한다. (상태도 되돌려 재시도 가능)
+            PlayBridgeLogUtil.e("init() failed.", e)
+            onCommonInitComplete(IOnInitStatus.STATE_INIT_FAILURE)
         }
     }
 
     private fun onCommonInitComplete(status: IOnInitStatus?) {
         val success = status == IOnInitStatus.STATE_INIT_SUCCESS
         val listeners = synchronized(lock) {
-            // CommonUtils 는 LiveData observer 로 콜백하므로 값이 다시 전달될 수 있다. 진행 중인 init 에 대해서만 처리한다.
+            // 진행 중인 init 에 대해서만 처리한다. (중복 콜백 방어)
             if (state != InitState.INITIALIZING) return
             // 실패 시 NOT_INITIALIZED 로 되돌려 매체가 init() 을 다시 호출할 수 있게 한다.
             state = if (success) InitState.INITIALIZED else InitState.NOT_INITIALIZED

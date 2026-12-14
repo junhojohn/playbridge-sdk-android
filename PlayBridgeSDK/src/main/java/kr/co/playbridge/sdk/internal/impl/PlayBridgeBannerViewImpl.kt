@@ -1,16 +1,15 @@
 package kr.co.playbridge.sdk.internal.impl
 
-import android.app.Activity
 import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.RelativeLayout
 import android.widget.TextView
-import androidx.lifecycle.LifecycleOwner
+import androidx.activity.ComponentActivity
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelStoreOwner
+import kr.co.playbridge.commonsdk.api.utils.ContextUtils
 import kr.co.playbridge.commonsdk.internal.dto.AdErrorTypeSpec
 import kr.co.playbridge.commonsdk.internal.dto.AdRequestInfo
 import kr.co.playbridge.commonsdk.internal.interfaces.IAdLoader
@@ -34,6 +33,9 @@ internal class PlayBridgeBannerViewImpl(
     private var listener: PlayBridgeBannerViewListener? = null
 
     private var adViewModel: AdViewModel? = null
+
+    /** context 에서 찾은 ComponentActivity. ViewModel 과 Admob 로드에 사용한다. */
+    private var hostActivity: ComponentActivity? = null
 
     /** 가장 최근 load() 에 전달된 광고 요청 정보. load() 시점의 값을 그대로 사용한다. */
     private var adRequest: PlayBridgeAdRequestImpl? = null
@@ -117,24 +119,27 @@ internal class PlayBridgeBannerViewImpl(
             return
         }
         this.adRequest = adRequest.impl
-        val viewModel = adViewModel ?: createViewModel().also { adViewModel = it }
+        val viewModel = adViewModel ?: createViewModel()?.also { adViewModel = it } ?: run {
+            // 일반 android.app.Activity 이거나 Activity 를 찾을 수 없는 Context
+            listener?.onAdLoadFailed(PlayBridgeError.ERROR_100)
+            return
+        }
         viewModel.loadConfigs()
     }
 
     /** ViewModel 획득과 observer 등록은 한 번만 한다. (load() 마다 등록하면 콜백이 중복 호출됨) */
-    private fun createViewModel(): AdViewModel {
-        val viewModelStoreOwner = context as? ViewModelStoreOwner
-            ?: throw IllegalArgumentException("context must be ViewModelStoreOwner (e.g. ComponentActivity)")
-        val owner = context as? LifecycleOwner
-            ?: throw IllegalArgumentException("context must be LifecycleOwner (e.g. ComponentActivity)")
-        return ViewModelProvider(viewModelStoreOwner)[AdViewModel::class.java].also {
-            it.configDto.observe(owner, configObserver)
+    private fun createViewModel(): AdViewModel? {
+        val activity = ContextUtils.findComponentActivity(context) ?: return null
+        hostActivity = activity
+        return ViewModelProvider(activity)[AdViewModel::class.java].also {
+            it.configDto.observe(activity, configObserver)
         }
     }
 
     private fun loadAdmobBanner() {
-        val activity = context as? Activity ?: run {
-            PlayBridgeLogUtil.e("context must be Activity.")
+        val activity = hostActivity ?: run {
+            PlayBridgeLogUtil.e("hostActivity is null.")
+            listener?.onAdLoadFailed(PlayBridgeError.ERROR_100)
             return
         }
         val loader = runCatching {
@@ -189,6 +194,7 @@ internal class PlayBridgeBannerViewImpl(
             stopLoading()
         }
         adViewModel = null
+        hostActivity = null
         adRequest = null
         listener = null
 
