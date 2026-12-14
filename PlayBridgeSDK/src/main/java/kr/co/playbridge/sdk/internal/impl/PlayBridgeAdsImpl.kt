@@ -3,6 +3,7 @@ package kr.co.playbridge.sdk.internal.impl
 import android.content.Context
 import kr.co.playbridge.commonsdk.api.IOnInitStatus
 import kr.co.playbridge.commonsdk.api.utils.CommonUtils
+import kr.co.playbridge.commonsdk.api.utils.RxUtils
 import kr.co.playbridge.sdk.ads.PlayBridgeLogUtil
 import kr.co.playbridge.sdk.ads.PlayBridgeOnInitCompleteListener
 import kr.co.playbridge.sdk.ads.PlayBridgeOnInitStatus
@@ -24,6 +25,9 @@ internal object PlayBridgeAdsImpl {
         get() = state == InitState.INITIALIZED
 
     fun init(context: Context, onInitCompleteListener: PlayBridgeOnInitCompleteListener) {
+        // SDK 의 Rx 스트림은 init 이후에 사용되므로 가장 먼저 설치한다. (여러 번 호출돼도 한 번만 설치됨)
+        RxUtils.installGlobalErrorHandlerOnce()
+
         val alreadyInitialized = synchronized(lock) {
             when (state) {
                 InitState.INITIALIZED -> true
