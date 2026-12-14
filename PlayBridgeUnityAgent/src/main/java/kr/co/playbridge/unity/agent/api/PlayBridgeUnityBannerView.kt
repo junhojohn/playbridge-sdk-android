@@ -9,7 +9,12 @@ class PlayBridgeUnityBannerView(context: Context) {
 
     private val impl = PlayBridgeUnityBannerViewImpl(context)
 
-    fun Load() = impl.Load()
+    /**
+     * C# 에서 Kotlin 객체(Builder)를 직접 만들기 번거로우므로 문자열 3개를 받아 내부에서 PlayBridgeAdRequest 를 생성한다.
+     * C#: bannerView.Call("Load", placementUid, placementName, publisherUid);
+     */
+    fun Load(placementUid: String, placementName: String, publisherUid: String) =
+        impl.Load(placementUid, placementName, publisherUid)
 
     fun Show() = impl.Show()
 

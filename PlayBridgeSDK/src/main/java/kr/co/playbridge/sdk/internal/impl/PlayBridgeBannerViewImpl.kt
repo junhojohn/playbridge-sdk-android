@@ -16,6 +16,7 @@ import kr.co.playbridge.commonsdk.internal.dto.AdRequestInfo
 import kr.co.playbridge.commonsdk.internal.interfaces.IAdLoader
 import kr.co.playbridge.commonsdk.internal.interfaces.IAdLoaderListener
 import kr.co.playbridge.sdk.R
+import kr.co.playbridge.sdk.ads.PlayBridgeAdRequest
 import kr.co.playbridge.sdk.ads.PlayBridgeBannerView
 import kr.co.playbridge.sdk.ads.PlayBridgeBannerViewListener
 import kr.co.playbridge.sdk.ads.PlayBridgeError
@@ -33,6 +34,9 @@ internal class PlayBridgeBannerViewImpl(
     private var listener: PlayBridgeBannerViewListener? = null
 
     private var adViewModel: AdViewModel? = null
+
+    /** 가장 최근 load() 에 전달된 광고 요청 정보. load() 시점의 값을 그대로 사용한다. */
+    private var adRequest: PlayBridgeAdRequestImpl? = null
     private var showCount = 0
     private var isDestroyed = false
 
@@ -101,12 +105,13 @@ internal class PlayBridgeBannerViewImpl(
         }
     }
 
-    fun load() {
-        PlayBridgeLogUtil.d("load()")
+    fun load(adRequest: PlayBridgeAdRequest) {
+        PlayBridgeLogUtil.d("load($adRequest)")
         if (isDestroyed) {
             PlayBridgeLogUtil.w("load() called after destroy().")
             return
         }
+        this.adRequest = adRequest.impl
         val viewModel = adViewModel ?: createViewModel().also { adViewModel = it }
         viewModel.loadConfigs()
     }
@@ -135,6 +140,14 @@ internal class PlayBridgeBannerViewImpl(
             listener?.onAdLoadFailed(PlayBridgeError.ERROR_500)
             return
         }
+        val adRequest = this.adRequest ?: run {
+            PlayBridgeLogUtil.e("adRequest is null. load(adRequest) must be called first.")
+            listener?.onAdLoadFailed(PlayBridgeError.ERROR_100)
+            return
+        }
+        // TODO: AdRequestInfo(CommonSDK)에 값을 주입할 수단(생성자/setter)이 생기면
+        //  adRequest.placementUid / placementName / publisherUid 를 매핑한다.
+        PlayBridgeLogUtil.d("loadAdmobBanner with $adRequest")
         val adRequestInfo = AdRequestInfo()
         loader.init(context, { status ->
             PlayBridgeLogUtil.d("adapter init: $status")
@@ -166,6 +179,7 @@ internal class PlayBridgeBannerViewImpl(
             stopLoading()
         }
         adViewModel = null
+        adRequest = null
         listener = null
 
         playBridgeBannerView.removeOnLayoutChangeListener(this)

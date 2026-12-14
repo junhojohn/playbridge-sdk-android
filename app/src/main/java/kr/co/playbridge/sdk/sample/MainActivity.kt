@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import kr.co.playbridge.sdk.ads.PlayBridgeAdRequest
 import kr.co.playbridge.sdk.ads.PlayBridgeAds
 import kr.co.playbridge.sdk.ads.PlayBridgeBannerView
 import kr.co.playbridge.sdk.ads.PlayBridgeBannerViewListener
@@ -49,7 +50,14 @@ class MainActivity : AppCompatActivity() {
             findViewById<ConstraintLayout>(R.id.main).addView(banner)
         }
 
-        findViewById<Button>(R.id.btn_load).setOnClickListener { playBridgeBannerView.load() }
+        findViewById<Button>(R.id.btn_load).setOnClickListener {
+            val adRequest = PlayBridgeAdRequest.Builder()
+                .setPlacementUid(SAMPLE_PLACEMENT_UID)
+                .setPlacementName(SAMPLE_PLACEMENT_NAME)
+                .setPublisherUid(SAMPLE_PUBLISHER_UID)
+                .build()
+            playBridgeBannerView.load(adRequest)
+        }
         findViewById<Button>(R.id.btn_show).setOnClickListener { playBridgeBannerView.show() }
         findViewById<Button>(R.id.btn_destroy).setOnClickListener { playBridgeBannerView.destroy() }
 
@@ -61,5 +69,12 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         if (::playBridgeBannerView.isInitialized) playBridgeBannerView.destroy()
         super.onDestroy()
+    }
+
+    private companion object {
+        // TODO: 실제 발급받은 값으로 교체
+        const val SAMPLE_PLACEMENT_UID = "sample-placement-uid"
+        const val SAMPLE_PLACEMENT_NAME = "sample-banner"
+        const val SAMPLE_PUBLISHER_UID = "sample-publisher-uid"
     }
 }

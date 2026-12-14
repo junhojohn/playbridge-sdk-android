@@ -12,7 +12,11 @@ class PlayBridgeBannerView(context: Context) : FrameLayout(context) {
 
     private val impl = PlayBridgeBannerViewImpl(context, this)
 
-    fun load() = impl.load()
+    /**
+     * 배너 광고를 요청한다.
+     * @param adRequest 광고 요청 정보 (PlayBridgeAdRequest.Builder 로 생성)
+     */
+    fun load(adRequest: PlayBridgeAdRequest) = impl.load(adRequest)
 
     fun show() = impl.show()
 

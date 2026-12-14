@@ -1,6 +1,7 @@
 package kr.co.playbridge.unity.agent.internal
 
 import android.content.Context
+import kr.co.playbridge.sdk.ads.PlayBridgeAdRequest
 import kr.co.playbridge.sdk.ads.PlayBridgeBannerView
 import kr.co.playbridge.sdk.ads.PlayBridgeBannerViewListener
 
@@ -9,7 +10,14 @@ internal class PlayBridgeUnityBannerViewImpl(context: Context) {
 
     private val nativeBannerView = PlayBridgeBannerView(context)
 
-    fun Load() = nativeBannerView.load()
+    fun Load(placementUid: String, placementName: String, publisherUid: String) {
+        val adRequest = PlayBridgeAdRequest.Builder()
+            .setPlacementUid(placementUid)
+            .setPlacementName(placementName)
+            .setPublisherUid(publisherUid)
+            .build()
+        nativeBannerView.load(adRequest)
+    }
 
     fun Show() = nativeBannerView.show()
 
