@@ -12,4 +12,6 @@ internal object PlayBridgeUnityAdsImpl {
             //  unityOnInitCompleteListener.onComplete(...)
         }
     }
+
+    fun IsInitialized(): Boolean = PlayBridgeAds.isInitialized()
 }
