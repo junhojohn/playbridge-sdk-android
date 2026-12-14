@@ -3,10 +3,10 @@ package kr.co.playbridge.commonsdk.api.utils
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
 import kr.co.playbridge.commonsdk.api.IOnInitCompleteListener
 import kr.co.playbridge.commonsdk.api.IOnInitStatus
+import kr.co.playbridge.commonsdk.internal.extensions.observeNextOnce
 import kr.co.playbridge.commonsdk.internal.viewmodels.DeviceInfoViewModel
 import kr.co.playbridge.commonsdk.internal.viewmodels.ProcessViewModelStoreOwner
 
@@ -29,20 +29,13 @@ class CommonUtils private constructor() {
             val viewModel = ViewModelProvider(ProcessViewModelStoreOwner)[DeviceInfoViewModel::class.java]
 
             // ViewModel 이 프로세스 수명을 따르므로 LiveData 에 이전 init 의 결과가 남아 있을 수 있다.
-            // observeForever 는 등록 즉시(동기) 그 값을 전달하므로, 새 조회를 시작하기 전에 들어온 값은 무시한다.
-            var isLoading = false
-            val observer = object : Observer<String?> {
-                override fun onChanged(value: String?) {
-                    if (!isLoading) return
-                    viewModel.deviceInfo.removeObserver(this)   // 첫 결과만 받고 바로 해제
-                    LogUtil.d("deviceInfo: $value")
-                    bridgeListener.onComplete(
-                        if (value == null) IOnInitStatus.STATE_INIT_FAILURE else IOnInitStatus.STATE_INIT_SUCCESS
-                    )
-                }
+            // 남아 있는 값은 건너뛰고, 이번 조회의 결과만 받는다.
+            viewModel.deviceInfo.observeNextOnce { adId ->
+                LogUtil.d("deviceInfo: $adId")
+                bridgeListener.onComplete(
+                    if (adId == null) IOnInitStatus.STATE_INIT_FAILURE else IOnInitStatus.STATE_INIT_SUCCESS
+                )
             }
-            viewModel.deviceInfo.observeForever(observer)
-            isLoading = true
             viewModel.loadDeviceInfo(appContext)
         }
 
