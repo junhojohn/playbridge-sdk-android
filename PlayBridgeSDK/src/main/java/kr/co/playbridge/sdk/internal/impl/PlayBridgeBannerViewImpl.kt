@@ -111,6 +111,11 @@ internal class PlayBridgeBannerViewImpl(
             PlayBridgeLogUtil.w("load() called after destroy().")
             return
         }
+        if (!PlayBridgeAdsImpl.isInitialized) {
+            PlayBridgeLogUtil.e("PlayBridgeAds.init() must be completed before load().")
+            listener?.onAdLoadFailed(PlayBridgeError.ERROR_100)
+            return
+        }
         this.adRequest = adRequest.impl
         val viewModel = adViewModel ?: createViewModel().also { adViewModel = it }
         viewModel.loadConfigs()
@@ -157,6 +162,11 @@ internal class PlayBridgeBannerViewImpl(
 
     fun show() {
         PlayBridgeLogUtil.d("show()")
+        if (!PlayBridgeAdsImpl.isInitialized) {
+            PlayBridgeLogUtil.e("PlayBridgeAds.init() must be completed before show().")
+            listener?.onAdShowFailed(PlayBridgeError.ERROR_100)
+            return
+        }
         runCatching { tvCnt.text = "${++showCount}" }
             .onSuccess { listener?.onAdShowed() }
             .onFailure { e ->

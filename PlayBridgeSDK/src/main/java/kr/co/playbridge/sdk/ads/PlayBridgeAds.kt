@@ -10,5 +10,9 @@ class PlayBridgeAds private constructor() {
         fun init(context: Context, onInitCompleteListener: PlayBridgeOnInitCompleteListener) {
             PlayBridgeAdsImpl.init(context, onInitCompleteListener)
         }
+
+        /** init() 이 성공적으로 완료되었는지 여부. false 이면 PlayBridgeBannerView 등 광고 API 가 동작하지 않는다. */
+        @JvmStatic
+        fun isInitialized(): Boolean = PlayBridgeAdsImpl.isInitialized
     }
 }
