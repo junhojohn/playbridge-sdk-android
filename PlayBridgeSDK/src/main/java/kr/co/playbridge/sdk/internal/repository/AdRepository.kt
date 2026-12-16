@@ -4,6 +4,7 @@ import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.core.Observable
 import kr.co.playbridge.sdk.ads.PlayBridgeLogUtil
 import kr.co.playbridge.sdk.internal.dto.ConfigDto
+import kr.co.playbridge.sdk.internal.dto.MediationDto
 import java.util.concurrent.TimeUnit
 
 internal class AdRepository {
@@ -12,7 +13,13 @@ internal class AdRepository {
     fun selectConfigs(): Observable<ConfigDto> {
         PlayBridgeLogUtil.d("selectConfigs()")
         return Observable.interval(0L, CONFIG_POLLING_INTERVAL_MS, TimeUnit.MILLISECONDS)
-            .map { tick -> ConfigDto("TestMedia$tick", "TestPlacement$tick") }
+            .map { tick ->
+                ConfigDto(
+                    mediaId = "TestMedia$tick",
+                    placementUid = "TestPlacement$tick",
+                    mediations = listOf(MediationDto("ADMOB")),
+                )
+            }
             .doOnNext { PlayBridgeLogUtil.d("doOnNext($it)") }
             .observeOn(AndroidSchedulers.mainThread())
     }

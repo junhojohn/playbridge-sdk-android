@@ -7,13 +7,14 @@ import android.view.ViewGroup
 import android.widget.RelativeLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
 import kr.co.playbridge.commonsdk.api.utils.ContextUtils
-import kr.co.playbridge.commonsdk.internal.dto.AdErrorTypeSpec
 import kr.co.playbridge.commonsdk.internal.dto.AdRequestInfo
-import kr.co.playbridge.commonsdk.internal.interfaces.IAdLoader
-import kr.co.playbridge.commonsdk.internal.interfaces.IAdLoaderListener
 import kr.co.playbridge.sdk.R
 import kr.co.playbridge.sdk.ads.PlayBridgeAdRequest
 import kr.co.playbridge.sdk.ads.PlayBridgeBannerView
@@ -21,74 +22,95 @@ import kr.co.playbridge.sdk.ads.PlayBridgeBannerViewListener
 import kr.co.playbridge.sdk.ads.PlayBridgeError
 import kr.co.playbridge.sdk.ads.PlayBridgeLogUtil
 import kr.co.playbridge.sdk.internal.dto.ConfigDto
+import kr.co.playbridge.sdk.internal.factory.AdFormat
+import kr.co.playbridge.sdk.internal.mediation.AdapterMediationExecutor
+import kr.co.playbridge.sdk.internal.mediation.MediationWaterfall
+import kr.co.playbridge.sdk.internal.mediation.MediationWaterfallListener
 import kr.co.playbridge.sdk.internal.viewmodels.AdViewModel
-import org.json.JSONObject
 
 internal class PlayBridgeBannerViewImpl(
     private val context: Context,
     private val playBridgeBannerView: PlayBridgeBannerView,
-) : View.OnLayoutChangeListener {
+) : View.OnLayoutChangeListener, ViewModelStoreOwner {
+
+    /**
+     * 배너마다 자기 ViewModelStore 를 가진다.
+     * 같은 화면의 배너끼리 AdViewModel 을 공유하지 않고, destroy() 에서 배너와 함께 정리된다.
+     */
+    override val viewModelStore: ViewModelStore = ViewModelStore()
 
     /** 매체가 리스너를 설정하기 전에 콜백이 와도 크래시하지 않도록 nullable 로 둔다. */
     private var listener: PlayBridgeBannerViewListener? = null
 
     private var adViewModel: AdViewModel? = null
 
-    /** context 에서 찾은 ComponentActivity. ViewModel 과 Admob 로드에 사용한다. */
+    /** context 에서 찾은 ComponentActivity. 수명주기 구독과 어댑터 실행에 사용한다. */
     private var hostActivity: ComponentActivity? = null
 
     /** 가장 최근 load() 에 전달된 광고 요청 정보. load() 시점의 값을 그대로 사용한다. */
     private var adRequest: PlayBridgeAdRequestImpl? = null
+
     private var showCount = 0
     private var isDestroyed = false
 
     private val tvCnt: TextView
 
-    private val configObserver = Observer<ConfigDto> { configDto ->
-        PlayBridgeLogUtil.d("config: $configDto")
-        loadAdmobBanner()
-    }
-
-    private val adLoaderListener = object : IAdLoaderListener {
-        override fun onLoadAdSuccess() {
+    /** 미디에이션 워터폴. 순서 판단과 실행은 워터폴(+executor)이 맡고, 배너는 결과를 매체 리스너로 전달만 한다. */
+    private val mediationWaterfall = MediationWaterfall(object : MediationWaterfallListener {
+        override fun onLoaded() {
             listener?.onAdLoaded()
         }
 
-        override fun onLoadAdFailed(adErrorTypeSpec: AdErrorTypeSpec) {
-            listener?.onAdLoadFailed(PlayBridgeError.from(adErrorTypeSpec))
+        override fun onAllFailed(error: PlayBridgeError, timedOut: Boolean) {
+            if (timedOut) listener?.onTimeout(error) else listener?.onAdLoadFailed(error)
         }
 
-        override fun onLoadAdDiagnostics(adResponseInfo: JSONObject) {
-            PlayBridgeLogUtil.d("diagnostics: $adResponseInfo")
-        }
-
-        override fun onShowAdSuccess() {
+        override fun onShowed() {
             listener?.onAdShowed()
         }
 
-        override fun onShowAdFailed(adErrorTypeSpec: AdErrorTypeSpec) {
-            listener?.onAdShowFailed(PlayBridgeError.from(adErrorTypeSpec))
+        override fun onShowFailed(error: PlayBridgeError) {
+            listener?.onAdShowFailed(error)
         }
 
-        override fun onClickAd() {
+        override fun onClicked() {
             listener?.onClickAd()
         }
 
-        override fun onCloseAd() {
+        override fun onClosed() {
             listener?.onCloseLandingScreen()
         }
 
-        override fun onTimeoutAd(adErrorTypeSpec: AdErrorTypeSpec) {
-            listener?.onTimeout(PlayBridgeError.from(adErrorTypeSpec))
+        // 배너에는 리워드/확장 콜백이 없다.
+        override fun onRewarded(rewardType: String, rewardAmount: Int, extension: Map<String, Any>) {
+            PlayBridgeLogUtil.d("onRewarded($rewardType, $rewardAmount) is not supported for banner.")
         }
 
-        // 배너에는 리워드/확장 콜백이 없다. TODO() 는 호출되는 순간 크래시하므로 로그만 남긴다.
-        override fun onUserRewarded(rewardType: String, rewardAmount: Int, extension: Map<String, Any>) {
-            PlayBridgeLogUtil.d("onUserRewarded($rewardType, $rewardAmount) is not supported for banner.")
+        override fun onExtension(extension: Map<String, Any>) {
+            PlayBridgeLogUtil.d("onExtension($extension) is not supported for banner.")
         }
+    })
 
-        override fun extension(extension: Map<String, Any>) {
-            PlayBridgeLogUtil.d("extension($extension) is not supported for banner.")
+    /** config 가 올 때마다 워터폴을 (다시) 시작한다. */
+    private val configObserver = Observer<ConfigDto> { configDto ->
+        PlayBridgeLogUtil.d("config: $configDto")
+        val adRequest = adRequest ?: run {
+            PlayBridgeLogUtil.w("adRequest is null. load(adRequest) must be called first.")
+            return@Observer
+        }
+        val activity = hostActivity ?: run {
+            PlayBridgeLogUtil.e("hostActivity is null.")
+            return@Observer
+        }
+        val adapterMediationExecutor = AdapterMediationExecutor(activity, AdFormat.BANNER, buildAdRequestInfo(adRequest))
+        mediationWaterfall.start(configDto.mediations, adapterMediationExecutor)
+    }
+
+    /** 매체가 destroy() 를 호출하지 않아도 Activity 가 파괴되면(화면 회전 포함) 함께 정리한다. */
+    private val hostLifecycleObserver = object : DefaultLifecycleObserver {
+        override fun onDestroy(owner: LifecycleOwner) {
+            PlayBridgeLogUtil.d("host activity destroyed.")
+            destroy()
         }
     }
 
@@ -118,51 +140,32 @@ internal class PlayBridgeBannerViewImpl(
             listener?.onAdLoadFailed(PlayBridgeError.ERROR_100)
             return
         }
-        this.adRequest = adRequest.impl
-        val viewModel = adViewModel ?: createViewModel()?.also { adViewModel = it } ?: run {
+        val viewModel = obtainViewModel() ?: run {
             // 일반 android.app.Activity 이거나 Activity 를 찾을 수 없는 Context
             listener?.onAdLoadFailed(PlayBridgeError.ERROR_100)
             return
         }
+        this.adRequest = adRequest.impl
         viewModel.loadConfigs()
     }
 
     /** ViewModel 획득과 observer 등록은 한 번만 한다. (load() 마다 등록하면 콜백이 중복 호출됨) */
-    private fun createViewModel(): AdViewModel? {
+    private fun obtainViewModel(): AdViewModel? {
+        adViewModel?.let { return it }
         val activity = ContextUtils.findComponentActivity(context) ?: return null
         hostActivity = activity
-        return ViewModelProvider(activity)[AdViewModel::class.java].also {
+        activity.lifecycle.addObserver(hostLifecycleObserver)
+        return ViewModelProvider(this)[AdViewModel::class.java].also {
             it.configDto.observe(activity, configObserver)
+            adViewModel = it
         }
     }
 
-    private fun loadAdmobBanner() {
-        val activity = hostActivity ?: run {
-            PlayBridgeLogUtil.e("hostActivity is null.")
-            listener?.onAdLoadFailed(PlayBridgeError.ERROR_100)
-            return
-        }
-        val loader = runCatching {
-            Class.forName(ADMOB_BANNER_LOADER_CLASS).getDeclaredConstructor().newInstance() as IAdLoader
-        }.getOrElse { e ->
-            // Admob 어댑터 AAR 이 포함되지 않은 앱에서는 ClassNotFoundException 이 발생한다.
-            PlayBridgeLogUtil.e("Admob adapter is not available.", e)
-            listener?.onAdLoadFailed(PlayBridgeError.ERROR_500)
-            return
-        }
-        val adRequest = this.adRequest ?: run {
-            PlayBridgeLogUtil.e("adRequest is null. load(adRequest) must be called first.")
-            listener?.onAdLoadFailed(PlayBridgeError.ERROR_100)
-            return
-        }
+    private fun buildAdRequestInfo(adRequest: PlayBridgeAdRequestImpl): AdRequestInfo {
         // TODO: AdRequestInfo(CommonSDK)에 값을 주입할 수단(생성자/setter)이 생기면
         //  adRequest.placementUid / placementName / publisherUid 를 매핑한다.
-        PlayBridgeLogUtil.d("loadAdmobBanner with $adRequest")
-        val adRequestInfo = AdRequestInfo()
-        loader.init(context, { status ->
-            PlayBridgeLogUtil.d("adapter init: $status")
-            loader.load(activity, adLoaderListener, adRequestInfo)
-        }, adRequestInfo)
+        PlayBridgeLogUtil.d("buildAdRequestInfo with $adRequest")
+        return AdRequestInfo()
     }
 
     fun show() {
@@ -189,10 +192,11 @@ internal class PlayBridgeBannerViewImpl(
         isDestroyed = true
         PlayBridgeLogUtil.d("destroy()")
 
-        adViewModel?.run {
-            configDto.removeObserver(configObserver)
-            stopLoading()
-        }
+        hostActivity?.lifecycle?.removeObserver(hostLifecycleObserver)
+        adViewModel?.configDto?.removeObserver(configObserver)
+        mediationWaterfall.cancel()          // 현재 어댑터 정리
+        viewModelStore.clear()      // AdViewModel.onCleared() 호출 → Rx 구독 해제
+
         adViewModel = null
         hostActivity = null
         adRequest = null
@@ -215,9 +219,5 @@ internal class PlayBridgeBannerViewImpl(
         oldBottom: Int,
     ) {
         PlayBridgeLogUtil.d("onLayoutChange")
-    }
-
-    private companion object {
-        const val ADMOB_BANNER_LOADER_CLASS = "kr.co.playbridge.admob.adapter.api.AdmobBannerViewLoader"
     }
 }
