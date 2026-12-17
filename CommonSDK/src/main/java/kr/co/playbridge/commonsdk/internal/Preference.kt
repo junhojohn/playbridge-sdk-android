@@ -65,6 +65,10 @@ object Preference {
         defaultValue: MutableSet<String?>? = Const.DEFAULT_VALUE_STRING_NULL,
     ): MutableSet<String?>? = prefs(context).getStringSet(key, defaultValue)
 
+    /** key 에 저장된 값이 있는지 여부 */
+    fun contains(context: Context, key: String?): Boolean =
+        prefs(context).contains(key)
+
     fun deleteKey(context: Context, key: String?) =
         prefs(context).edit(commit = true) { remove(key) }
 

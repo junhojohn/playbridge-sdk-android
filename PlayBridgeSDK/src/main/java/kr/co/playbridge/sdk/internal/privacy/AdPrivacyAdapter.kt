@@ -5,6 +5,8 @@ import kr.co.playbridge.commonsdk.api.utils.ContextUtils
 import kr.co.playbridge.commonsdk.api.utils.LogUtil
 import kr.co.playbridge.commonsdk.api.utils.VolumeUtils
 import kr.co.playbridge.commonsdk.internal.Preference
+import kr.co.playbridge.commonsdk.internal.dto.AdPrivacySettings
+import kr.co.playbridge.commonsdk.internal.interfaces.IAdPrivacyAdapter
 import kr.co.playbridge.commonsdk.internal.interfaces.IAdInspectorListener
 import kr.co.playbridge.sdk.ads.PlayBridgeAdInspectorCloseListener
 import kr.co.playbridge.sdk.ads.PlayBridgeConsentStatus
@@ -30,13 +32,13 @@ internal object AdPrivacyAdapter {
      * 아래 값들은 AdMob의 `RequestConfiguration.MAX_AD_CONTENT_RATING_*`와 매핑됩니다.
      * 앱에서는 `AdWhaleMediationAds#setMaxAdContentRating(String)` 호출 시 이 상수들을 사용하세요.
      */
-    const val MAX_AD_CONTENT_RATING_G: String = "G"
+    const val MAX_AD_CONTENT_RATING_G: String = AdPrivacySettings.MAX_AD_CONTENT_RATING_G
 
-    const val MAX_AD_CONTENT_RATING_PG: String = "PG"
+    const val MAX_AD_CONTENT_RATING_PG: String = AdPrivacySettings.MAX_AD_CONTENT_RATING_PG
 
-    const val MAX_AD_CONTENT_RATING_T: String = "T"
+    const val MAX_AD_CONTENT_RATING_T: String = AdPrivacySettings.MAX_AD_CONTENT_RATING_T
 
-    const val MAX_AD_CONTENT_RATING_MA: String = "MA"
+    const val MAX_AD_CONTENT_RATING_MA: String = AdPrivacySettings.MAX_AD_CONTENT_RATING_MA
 
     /**
      * TFUA(Tag For Under Age of Consent: 동의 연령 미만 사용자 태그) 값.
@@ -46,11 +48,11 @@ internal object AdPrivacyAdapter {
      * 적용 시 AdMob의 `RequestConfiguration.TAG_FOR_UNDER_AGE_OF_CONSENT_*`로 매핑됩니다.
      */
 
-    const val TAG_FOR_UNDER_AGE_OF_CONSENT_UNSPECIFIED: Int = 0
+    const val TAG_FOR_UNDER_AGE_OF_CONSENT_UNSPECIFIED: Int = AdPrivacySettings.TAG_FOR_UNDER_AGE_OF_CONSENT_UNSPECIFIED
 
-    const val TAG_FOR_UNDER_AGE_OF_CONSENT_FALSE: Int = 1
+    const val TAG_FOR_UNDER_AGE_OF_CONSENT_FALSE: Int = AdPrivacySettings.TAG_FOR_UNDER_AGE_OF_CONSENT_FALSE
 
-    const val TAG_FOR_UNDER_AGE_OF_CONSENT_TRUE: Int = 2
+    const val TAG_FOR_UNDER_AGE_OF_CONSENT_TRUE: Int = AdPrivacySettings.TAG_FOR_UNDER_AGE_OF_CONSENT_TRUE
 
     fun setAppVolume(volume: Float) {
         VolumeUtils.appVolume = volume
@@ -97,6 +99,7 @@ internal object AdPrivacyAdapter {
             KEY_COPPA_SETTING,
             isChildDirected
         )
+        applyPrivacySettings(context)
     }
 
     fun isCoppaApplied(context: Context) : Boolean {
@@ -120,6 +123,7 @@ internal object AdPrivacyAdapter {
      */
     fun setTagForUnderAgeOfConsent(context: Context, tag : Int) {
         Preference.setInt(context, KEY_ADMOB_TFUA, tag)
+        applyPrivacySettings(context)
     }
 
     /**
@@ -152,22 +156,53 @@ internal object AdPrivacyAdapter {
                 context,
                 KEY_ADMOB_MAX_AD_CONTENT_RATING
             )
-            return
+        } else {
+            Preference.setString(
+                context,
+                KEY_ADMOB_MAX_AD_CONTENT_RATING,
+                rating
+            )
         }
-        Preference.setString(
-            context,
-            KEY_ADMOB_MAX_AD_CONTENT_RATING,
-            rating
-        )
+        applyPrivacySettings(context)
     }
 
+    /** 저장된 광고 콘텐츠 등급 한도. 미지정이면 빈 문자열. */
     fun getMaxAdContentRating(context: Context) : String {
-        val v = Preference.getString(
-            context,
-            KEY_ADMOB_MAX_AD_CONTENT_RATING,
-            null
+        return getMaxAdContentRatingOrNull(context).orEmpty()
+    }
+
+    private fun getMaxAdContentRatingOrNull(context: Context): String? =
+        Preference.getString(context, KEY_ADMOB_MAX_AD_CONTENT_RATING, null)?.takeIf { it.isNotEmpty() }
+
+    /** 저장된 COPPA 값. setCoppa() 를 호출한 적이 없으면 null(미지정). */
+    private fun getCoppaOrNull(context: Context): Boolean? =
+        if (Preference.contains(context, KEY_COPPA_SETTING)) isCoppaApplied(context) else null
+
+    // ===== 네트워크 어댑터에 적용 =====
+
+    /** AdMob 개인정보 설정 어댑터. AAR 이 없으면 null (앱 실행 중에 생기지 않으므로 한 번만 생성한다) */
+    private val admobPrivacyAdapter: IAdPrivacyAdapter? by lazy {
+        AdapterFactory.createPrivacyAdapter(AdapterFactory.NETWORK_ADMOB)
+    }
+
+    /**
+     * 저장된 개인정보 설정을 각 네트워크 어댑터에 적용한다.
+     * 설정이 바뀔 때(setter)와 init() 시작 시 호출한다.
+     */
+    fun applyPrivacySettings(context: Context) {
+        val settings = AdPrivacySettings(
+            isChildDirected = getCoppaOrNull(context),
+            tagForUnderAgeOfConsent = getTagForUnderAgeOfConsent(context),
+            maxAdContentRating = getMaxAdContentRatingOrNull(context),
+            hasPersonalizedConsent = null,  // TODO: GDPR 적용 방식이 정해지면 채운다.
         )
-        return (if (v == null || v.isEmpty()) null else v)!!
+        LogUtil.d("applyPrivacySettings: $settings")
+        val adapter = admobPrivacyAdapter ?: run {
+            LogUtil.w("AdMob privacy adapter is not available. skip applying privacy settings.")
+            return
+        }
+        runCatching { adapter.applyPrivacySettings(context, settings) }
+            .onFailure { e -> LogUtil.e("Failed to apply privacy settings to AdMob.", e) }
     }
 
     fun setTestDeviceIdentifiers(context: Context, testDeviceIds : List<String>) {

@@ -3,6 +3,7 @@ package kr.co.playbridge.sdk.internal.impl
 import android.content.Context
 import kr.co.playbridge.commonsdk.api.IOnInitStatus
 import kr.co.playbridge.commonsdk.api.utils.CommonUtils
+import kr.co.playbridge.commonsdk.api.utils.ContextUtils
 import kr.co.playbridge.commonsdk.api.utils.RxUtils
 import kr.co.playbridge.sdk.ads.PlayBridgeAdInspectorCloseListener
 import kr.co.playbridge.sdk.ads.PlayBridgeLogUtil
@@ -29,6 +30,9 @@ internal object PlayBridgeAdsImpl {
     fun init(context: Context, onInitCompleteListener: PlayBridgeOnInitCompleteListener) {
         // SDK 의 Rx 스트림은 init 이후에 사용되므로 가장 먼저 설치한다. (여러 번 호출돼도 한 번만 설치됨)
         RxUtils.installGlobalErrorHandlerOnce()
+
+        // 매체가 저장해 둔 개인정보 설정을 네트워크 SDK 에 먼저 적용한다. (AdMob 은 초기화 전 적용을 권장)
+        AdPrivacyAdapter.applyPrivacySettings(ContextUtils.resolveApplicationContext(context))
 
         val alreadyInitialized = synchronized(lock) {
             when (state) {
