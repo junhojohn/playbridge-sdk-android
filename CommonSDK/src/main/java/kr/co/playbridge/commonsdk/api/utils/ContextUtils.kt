@@ -33,30 +33,39 @@ class ContextUtils private constructor() {
         }
 
         /**
+         * Context 에서 Activity 를 찾는다. 일반 android.app.Activity 도 허용한다.
+         * ContextWrapper(ContextThemeWrapper, Dialog 의 Context 등)는 baseContext 를 따라가 감싸진 Activity 를 찾는다.
+         * @return 찾은 Activity. Activity 가 없는 Context(Application 등)이면 null.
+         */
+        @JvmStatic
+        fun findActivity(context: Context): Activity? {
+            var current: Context? = context
+            while (current is ContextWrapper) {
+                if (current is Activity) return current
+                current = current.baseContext
+            }
+            return null
+        }
+
+        /**
          * Context 에서 ComponentActivity 를 찾는다. 광고 View 처럼 Activity 수명주기가 필요한 기능에서 사용한다.
          * - ComponentActivity(AppCompatActivity 등): 그대로 반환
-         * - ContextWrapper(ContextThemeWrapper, Dialog 의 Context 등): baseContext 를 따라가 감싸진 Activity 를 찾는다
+         * - ContextWrapper(ContextThemeWrapper, Dialog 의 Context 등): 감싸진 Activity 를 찾아 판단한다
          * - android.app.Activity: ComponentActivity 로 바꿀 방법이 없으므로 null
          * - Activity 가 없는 Context(Application 등): null
          * null 이면 호출부에서 실패 콜백으로 처리한다.
          */
         @JvmStatic
         fun findComponentActivity(context: Context): ComponentActivity? {
-            var current: Context? = context
-            while (current is ContextWrapper) {
-                when (current) {
-                    is ComponentActivity -> return current
-                    is Activity -> {
-                        LogUtil.e(
-                            "${current.javaClass.name} is android.app.Activity. Use ComponentActivity (e.g. AppCompatActivity)."
-                        )
-                        return null
-                    }
-                }
-                current = current.baseContext
+            val activity = findActivity(context) ?: run {
+                LogUtil.e("No Activity found in ${context.javaClass.name}. Use ComponentActivity (e.g. AppCompatActivity).")
+                return null
             }
-            LogUtil.e("No Activity found in ${context.javaClass.name}. Use ComponentActivity (e.g. AppCompatActivity).")
-            return null
+            if (activity !is ComponentActivity) {
+                LogUtil.e("${activity.javaClass.name} is android.app.Activity. Use ComponentActivity (e.g. AppCompatActivity).")
+                return null
+            }
+            return activity
         }
     }
 }

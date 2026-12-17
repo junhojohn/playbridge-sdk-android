@@ -10,20 +10,20 @@ import kr.co.playbridge.sdk.ads.PlayBridgeError
 import kr.co.playbridge.sdk.ads.PlayBridgeLogUtil
 import kr.co.playbridge.sdk.internal.dto.MediationDto
 import kr.co.playbridge.sdk.internal.factory.AdFormat
-import kr.co.playbridge.sdk.internal.factory.AdLoaderFactory
+import kr.co.playbridge.sdk.internal.factory.AdapterFactory
 import org.json.JSONObject
 
 /**
  * 어댑터(IAdLoader)로 미디에이션을 실행하는 MediationExecutor 구현체.
  * Activity 와 어댑터 의존은 이 클래스에만 둔다. 판단 로직 없이 "생성 → init → load, 이벤트 변환, destroy" 만 한다.
  *
- * @param loaderFactory 어댑터 생성 함수. 기본값은 리플렉션 기반 AdLoaderFactory.
+ * @param loaderFactory 어댑터 생성 함수. 기본값은 리플렉션 기반 AdapterFactory.createLoader.
  */
 internal class AdapterMediationExecutor(
     private val activity: Activity,
     private val format: AdFormat,
     private val adRequestInfo: AdRequestInfo,
-    private val loaderFactory: (network: String, format: AdFormat) -> IAdLoader? = AdLoaderFactory::create,
+    private val loaderFactory: (network: String, format: AdFormat) -> IAdLoader? = AdapterFactory::createLoader,
 ) : MediationExecutor {
 
     override fun execute(mediation: MediationDto, mediationExecutorListener: MediationExecutorListener): MediationExecutor.Handle {

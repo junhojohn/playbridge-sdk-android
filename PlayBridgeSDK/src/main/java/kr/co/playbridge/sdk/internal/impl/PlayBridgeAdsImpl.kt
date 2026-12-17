@@ -4,13 +4,41 @@ import android.content.Context
 import kr.co.playbridge.commonsdk.api.IOnInitStatus
 import kr.co.playbridge.commonsdk.api.utils.CommonUtils
 import kr.co.playbridge.commonsdk.api.utils.RxUtils
+import kr.co.playbridge.sdk.ads.PlayBridgeAdInspectorCloseListener
 import kr.co.playbridge.sdk.ads.PlayBridgeLogUtil
 import kr.co.playbridge.sdk.ads.PlayBridgeOnInitCompleteListener
 import kr.co.playbridge.sdk.ads.PlayBridgeOnInitStatus
+import kr.co.playbridge.sdk.internal.privacy.AdPrivacyAdapter
 
 internal object PlayBridgeAdsImpl {
 
     private enum class InitState { NOT_INITIALIZED, INITIALIZING, INITIALIZED }
+
+    /**
+     * TFUA(Tag For Under Age of Consent: 동의 연령 미만 사용자 태그) 상수.
+     *
+     *
+     * [.setTagForUnderAgeOfConsent] 호출 시 아래 값을 사용하세요.
+     */
+    val TAG_FOR_UNDER_AGE_OF_CONSENT_UNSPECIFIED: Int = AdPrivacyAdapter.TAG_FOR_UNDER_AGE_OF_CONSENT_UNSPECIFIED
+
+    val TAG_FOR_UNDER_AGE_OF_CONSENT_FALSE: Int = AdPrivacyAdapter.TAG_FOR_UNDER_AGE_OF_CONSENT_FALSE
+
+    val TAG_FOR_UNDER_AGE_OF_CONSENT_TRUE: Int = AdPrivacyAdapter.TAG_FOR_UNDER_AGE_OF_CONSENT_TRUE
+
+    /**
+     * AdMob 광고 콘텐츠 등급 한도(Max Ad Content Rating) 상수.
+     *
+     *
+     * [.setMaxAdContentRating] 호출 시 아래 값을 사용하세요.
+     */
+    val MAX_AD_CONTENT_RATING_G: String? = AdPrivacyAdapter.MAX_AD_CONTENT_RATING_G
+
+    val MAX_AD_CONTENT_RATING_PG: String? = AdPrivacyAdapter.MAX_AD_CONTENT_RATING_PG
+
+    val MAX_AD_CONTENT_RATING_T: String? = AdPrivacyAdapter.MAX_AD_CONTENT_RATING_T
+
+    val MAX_AD_CONTENT_RATING_MA: String? = AdPrivacyAdapter.MAX_AD_CONTENT_RATING_MA
 
     private val lock = Any()
 
@@ -72,4 +100,63 @@ internal object PlayBridgeAdsImpl {
         PlayBridgeLogUtil.d("init() completed: $result")
         listeners.forEach { it.onComplete(result) }
     }
+
+    fun setAppVolume(volume: Float) {
+        AdPrivacyAdapter.setAppVolume(volume)
+    }
+
+    fun setAppMuted(isMuted: Boolean) {
+        AdPrivacyAdapter.setAppMuted(isMuted)
+    }
+
+    fun isAppMuted() : Boolean {
+        return AdPrivacyAdapter.isAppMuted()
+    }
+
+    fun openAdInspector(context: Context, playBridgeAdInspectorCloseListener: PlayBridgeAdInspectorCloseListener) {
+        AdPrivacyAdapter.openAdInspector(context, playBridgeAdInspectorCloseListener)
+    }
+
+    fun setCoppa(context: Context, isChildDirected : Boolean) {
+        AdPrivacyAdapter.setCoppa(context, isChildDirected)
+    }
+
+    fun isCoppaApplied(context: Context) : Boolean {
+        return AdPrivacyAdapter.isCoppaApplied(context)
+    }
+
+    fun setTagForUnderAgeOfConsent(context: Context, tag : Int) {
+        AdPrivacyAdapter.setTagForUnderAgeOfConsent(context, tag)
+    }
+
+    fun getTagForUnderAgeOfConsent(context: Context) : Int {
+        return AdPrivacyAdapter.getTagForUnderAgeOfConsent(context)
+    }
+
+    fun setMaxAdContentRating(context: Context, rating : String) {
+        AdPrivacyAdapter.setMaxAdContentRating(context, rating)
+    }
+
+    fun getMaxAdContentRating(context: Context) : String {
+        return AdPrivacyAdapter.getMaxAdContentRating(context)
+    }
+
+    fun setTestDeviceIdentifiers(context: Context, testDeviceIds : List<String>) {
+        AdPrivacyAdapter.setTestDeviceIdentifiers(context, testDeviceIds)
+    }
+
+    fun setGdpr(context: Context, hasConsent : Boolean) {
+        AdPrivacyAdapter.setGdpr(context, hasConsent)
+    }
+
+    fun getGdpr(context: Context) : Boolean {
+        return AdPrivacyAdapter.getGdpr(context)
+    }
+
+    fun resetGdprConsentStatus(context: Context) {
+        // TODO UMP MAnager reset too.
+        AdPrivacyAdapter.reset(context)
+    }
+
+
 }
