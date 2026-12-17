@@ -1,7 +1,7 @@
 package kr.co.playbridge.commonsdk.api.utils
 
-import kr.co.playbridge.commonsdk.api.utils.VolumeUtil.appVolume
-import kr.co.playbridge.commonsdk.api.utils.VolumeUtil.isAppMuted
+import kr.co.playbridge.commonsdk.api.utils.VolumeUtils.appVolume
+import kr.co.playbridge.commonsdk.api.utils.VolumeUtils.isAppMuted
 import kotlin.concurrent.Volatile
 
 
@@ -9,7 +9,7 @@ import kotlin.concurrent.Volatile
  * 앱의 음소거 및 볼륨 설정을 관리하는 유틸리티 클래스
  * Thread-safe를 보장하기 위해 volatile 키워드를 사용
  */
-object VolumeUtil {
+object VolumeUtils {
     /**
      * 현재 앱 음소거 상태를 반환
      * @return true: 음소거, false: 음소거 해제

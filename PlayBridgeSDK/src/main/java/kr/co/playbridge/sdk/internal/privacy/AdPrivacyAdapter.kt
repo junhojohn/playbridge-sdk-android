@@ -3,7 +3,7 @@ package kr.co.playbridge.sdk.internal.privacy
 import android.content.Context
 import kr.co.playbridge.commonsdk.api.utils.ContextUtils
 import kr.co.playbridge.commonsdk.api.utils.LogUtil
-import kr.co.playbridge.commonsdk.api.utils.VolumeUtil
+import kr.co.playbridge.commonsdk.api.utils.VolumeUtils
 import kr.co.playbridge.commonsdk.internal.Preference
 import kr.co.playbridge.commonsdk.internal.interfaces.IAdInspectorListener
 import kr.co.playbridge.sdk.ads.PlayBridgeAdInspectorCloseListener
@@ -53,15 +53,15 @@ internal object AdPrivacyAdapter {
     const val TAG_FOR_UNDER_AGE_OF_CONSENT_TRUE: Int = 2
 
     fun setAppVolume(volume: Float) {
-        VolumeUtil.appVolume = volume
+        VolumeUtils.appVolume = volume
     }
 
     fun setAppMuted(isMuted: Boolean) {
-        VolumeUtil.isAppMuted = isMuted
+        VolumeUtils.isAppMuted = isMuted
     }
 
     fun isAppMuted() : Boolean {
-        return VolumeUtil.isAppMuted
+        return VolumeUtils.isAppMuted
     }
 
     /**
