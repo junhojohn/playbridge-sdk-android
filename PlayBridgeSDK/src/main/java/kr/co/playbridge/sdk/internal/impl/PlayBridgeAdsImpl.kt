@@ -14,32 +14,6 @@ internal object PlayBridgeAdsImpl {
 
     private enum class InitState { NOT_INITIALIZED, INITIALIZING, INITIALIZED }
 
-    /**
-     * TFUA(Tag For Under Age of Consent: 동의 연령 미만 사용자 태그) 상수.
-     *
-     *
-     * [.setTagForUnderAgeOfConsent] 호출 시 아래 값을 사용하세요.
-     */
-    val TAG_FOR_UNDER_AGE_OF_CONSENT_UNSPECIFIED: Int = AdPrivacyAdapter.TAG_FOR_UNDER_AGE_OF_CONSENT_UNSPECIFIED
-
-    val TAG_FOR_UNDER_AGE_OF_CONSENT_FALSE: Int = AdPrivacyAdapter.TAG_FOR_UNDER_AGE_OF_CONSENT_FALSE
-
-    val TAG_FOR_UNDER_AGE_OF_CONSENT_TRUE: Int = AdPrivacyAdapter.TAG_FOR_UNDER_AGE_OF_CONSENT_TRUE
-
-    /**
-     * AdMob 광고 콘텐츠 등급 한도(Max Ad Content Rating) 상수.
-     *
-     *
-     * [.setMaxAdContentRating] 호출 시 아래 값을 사용하세요.
-     */
-    val MAX_AD_CONTENT_RATING_G: String? = AdPrivacyAdapter.MAX_AD_CONTENT_RATING_G
-
-    val MAX_AD_CONTENT_RATING_PG: String? = AdPrivacyAdapter.MAX_AD_CONTENT_RATING_PG
-
-    val MAX_AD_CONTENT_RATING_T: String? = AdPrivacyAdapter.MAX_AD_CONTENT_RATING_T
-
-    val MAX_AD_CONTENT_RATING_MA: String? = AdPrivacyAdapter.MAX_AD_CONTENT_RATING_MA
-
     private val lock = Any()
 
     @Volatile

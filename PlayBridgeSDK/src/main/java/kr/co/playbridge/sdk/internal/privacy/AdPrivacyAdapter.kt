@@ -7,6 +7,7 @@ import kr.co.playbridge.commonsdk.api.utils.VolumeUtil
 import kr.co.playbridge.commonsdk.internal.Preference
 import kr.co.playbridge.commonsdk.internal.interfaces.IAdInspectorListener
 import kr.co.playbridge.sdk.ads.PlayBridgeAdInspectorCloseListener
+import kr.co.playbridge.sdk.ads.PlayBridgeConsentStatus
 import kr.co.playbridge.sdk.ads.PlayBridgeError
 import kr.co.playbridge.sdk.internal.factory.AdapterFactory
 
@@ -50,13 +51,6 @@ internal object AdPrivacyAdapter {
     const val TAG_FOR_UNDER_AGE_OF_CONSENT_FALSE: Int = 1
 
     const val TAG_FOR_UNDER_AGE_OF_CONSENT_TRUE: Int = 2
-
-    enum class ConsentStatus {
-        UNKNOWN,
-        REQUIRED,
-        NOT_REQUIRED,
-        OBTAINED
-    }
 
     fun setAppVolume(volume: Float) {
         VolumeUtil.appVolume = volume
@@ -184,7 +178,7 @@ internal object AdPrivacyAdapter {
 
     }
 
-    fun getConsentStatus(context: Context) : ConsentStatus {
+    fun getConsentStatus(context: Context) : PlayBridgeConsentStatus {
 
     }
 
