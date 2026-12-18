@@ -10,12 +10,14 @@ package kr.co.playbridge.commonsdk.internal.dto
  * @param maxAdContentRating 광고 콘텐츠 등급 한도. MAX_AD_CONTENT_RATING_* 중 하나. null 이면 미지정.
  * @param hasPersonalizedConsent 개인화 광고 동의 여부. null 이면 미지정.
  *   TODO: GDPR 적용 방식(UMP / 광고 요청별 npa)이 정해지면 사용한다. 지금은 어댑터에서 사용하지 않는다.
+ * @param testDeviceIds 테스트 기기 ID 목록. 각 네트워크가 테스트 광고를 내보낼 기기. 없으면 빈 목록.
  */
 data class AdPrivacySettings(
     val isChildDirected: Boolean?,
     val tagForUnderAgeOfConsent: Int,
     val maxAdContentRating: String?,
     val hasPersonalizedConsent: Boolean?,
+    val testDeviceIds: List<String> = emptyList(),
 ) {
     /** 값의 기준. PlayBridgeSDK 의 공개 상수(PlayBridgeAds)와 어댑터의 변환이 모두 이 값을 사용한다. */
     companion object {

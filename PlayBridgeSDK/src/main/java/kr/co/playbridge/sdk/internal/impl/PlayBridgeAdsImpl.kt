@@ -127,6 +127,10 @@ internal object PlayBridgeAdsImpl {
         AdPrivacyAdapter.setTestDeviceIdentifiers(context, testDeviceIds)
     }
 
+    fun getTestDeviceIdentifiers(context: Context) : List<String> {
+        return AdPrivacyAdapter.getTestDeviceIdentifiers(context)
+    }
+
     fun setManualGdprConsent(context: Context, hasConsent : Boolean) {
         AdPrivacyAdapter.setManualGdprConsent(context, hasConsent)
     }

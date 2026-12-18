@@ -3,6 +3,7 @@ package kr.co.playbridge.commonsdk.api.consent
 import android.app.Activity
 import android.content.Context
 import androidx.preference.PreferenceManager
+import com.google.android.ump.ConsentDebugSettings
 import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.FormError
@@ -33,13 +34,26 @@ object UmpConsentManager {
     /**
      * 동의 정보를 갱신하고, 필요하면 동의 폼을 띄운다.
      * @param tagForUnderAgeOfConsent 동의 연령 미만 사용자이면 true (UMP 는 폼을 띄우지 않는다)
+     * @param testDeviceHashedIds UMP 테스트 기기 ID(해시) 목록. 비어 있으면 디버그 설정을 적용하지 않는다.
      */
     @JvmStatic
-    fun requestConsent(activity: Activity, tagForUnderAgeOfConsent: Boolean, listener: IUmpConsentListener) {
-        val params = ConsentRequestParameters.Builder()
+    @JvmOverloads
+    fun requestConsent(
+        activity: Activity,
+        tagForUnderAgeOfConsent: Boolean,
+        listener: IUmpConsentListener,
+        testDeviceHashedIds: List<String> = emptyList(),
+    ) {
+        val paramsBuilder = ConsentRequestParameters.Builder()
             .setTagForUnderAgeOfConsent(tagForUnderAgeOfConsent)
-            // TODO: 테스트 기기/테스트 지역(ConsentDebugSettings)은 test device ids 설계 후 반영
-            .build()
+        if (testDeviceHashedIds.isNotEmpty()) {
+            // TODO: 테스트 지역(DebugGeography, 예: EEA)은 필요해지면 별도 API 로 추가
+            val debugSettings = ConsentDebugSettings.Builder(activity)
+                .apply { testDeviceHashedIds.forEach { addTestDeviceHashedId(it) } }
+                .build()
+            paramsBuilder.setConsentDebugSettings(debugSettings)
+        }
+        val params = paramsBuilder.build()
 
         consentInformation(activity).requestConsentInfoUpdate(
             activity,

@@ -23,6 +23,7 @@ internal object AdPrivacyAdapter {
     // AdMob RequestConfiguration 관련 설정 저장 키
     private const val KEY_ADMOB_TFUA: String = "playbridge_admob_tfua"
     private const val KEY_ADMOB_MAX_AD_CONTENT_RATING: String = "playbridge_admob_max_ad_content_rating"
+    private const val KEY_TEST_DEVICE_IDS: String = "playbridge_test_device_ids"
 
 
     /**
@@ -183,6 +184,7 @@ internal object AdPrivacyAdapter {
             tagForUnderAgeOfConsent = getTagForUnderAgeOfConsent(context),
             maxAdContentRating = getMaxAdContentRatingOrNull(context),
             hasPersonalizedConsent = resolvePersonalizedConsent(context),
+            testDeviceIds = getTestDeviceIdentifiers(context),
         )
         LogUtil.d("applyPrivacySettings: $settings")
         val adapter = admobPrivacyAdapter ?: run {
@@ -193,13 +195,29 @@ internal object AdPrivacyAdapter {
             .onFailure { e -> LogUtil.e("Failed to apply privacy settings to AdMob.", e) }
     }
 
+    // ===== 테스트 기기 =====
+
+    /**
+     * 테스트 기기 ID 목록을 저장하고 각 네트워크에 적용한다. (AdMob 테스트 광고, UMP 동의 폼 테스트)
+     * 앞뒤 공백과 빈 값, 중복은 제거한다. 빈 목록이면 저장된 값을 지운다.
+     */
     fun setTestDeviceIdentifiers(context: Context, testDeviceIds : List<String>) {
-
+        val ids = testDeviceIds.map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        if (ids.isEmpty()) {
+            Preference.deleteKey(context, KEY_TEST_DEVICE_IDS)
+        } else {
+            Preference.setStringSet(context, KEY_TEST_DEVICE_IDS, ids.toMutableSet<String?>())
+        }
+        applyPrivacySettings(context)
     }
 
-    fun getTestDeviceIdentifiers(context: Context) : List<String> {
-
-    }
+    /** 저장된 테스트 기기 ID 목록. 없으면 빈 목록. */
+    fun getTestDeviceIdentifiers(context: Context) : List<String> =
+        // SharedPreferences 가 돌려준 Set 은 수정하면 안 되므로 새 목록으로 복사한다.
+        Preference.getStringSet(context, KEY_TEST_DEVICE_IDS, null)
+            ?.filterNotNull()
+            ?.sorted()
+            .orEmpty()
 
     // ===== GDPR: 수동 동의 (매체가 자체 동의 화면 등으로 받은 결과를 넘겨줌) =====
 
@@ -253,12 +271,13 @@ internal object AdPrivacyAdapter {
             return
         }
         val isUnderAgeOfConsent = getTagForUnderAgeOfConsent(context) == TAG_FOR_UNDER_AGE_OF_CONSENT_TRUE
-        UmpConsentManager.requestConsent(activity, isUnderAgeOfConsent, object : IUmpConsentListener {
+        val umpListener = object : IUmpConsentListener {
             override fun onComplete(isSuccess: Boolean, message: String?) {
                 applyPrivacySettings(activity)
                 listener.onComplete(isSuccess, message)
             }
-        })
+        }
+        UmpConsentManager.requestConsent(activity, isUnderAgeOfConsent, umpListener, getTestDeviceIdentifiers(context))
     }
 
     fun getUmpGdprConsentStatus(context: Context): PlayBridgeUmpGdprConsentStatus =

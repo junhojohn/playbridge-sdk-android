@@ -26,6 +26,7 @@ class AdmobAdPrivacyAdapterImpl : IAdPrivacyAdapter {
             .setTagForChildDirectedTreatment(toAdmobChildDirected(settings.isChildDirected))
             .setTagForUnderAgeOfConsent(toAdmobUnderAgeOfConsent(settings.tagForUnderAgeOfConsent))
             .setMaxAdContentRating(toAdmobMaxAdContentRating(settings.maxAdContentRating))
+            .setTestDeviceIds(settings.testDeviceIds)
             .build()
         // TODO: settings.hasPersonalizedConsent 는 GDPR 적용 방식이 정해지면 반영한다.
         //  (RequestConfiguration 에는 GDPR 항목이 없음)

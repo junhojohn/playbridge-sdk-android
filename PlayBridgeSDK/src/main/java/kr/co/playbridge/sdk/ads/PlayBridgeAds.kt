@@ -93,6 +93,12 @@ class PlayBridgeAds private constructor() {
             PlayBridgeAdsImpl.setTestDeviceIdentifiers(context, testDeviceIds)
         }
 
+        /** 저장된 테스트 기기 ID 목록. 없으면 빈 목록. */
+        @JvmStatic
+        fun getTestDeviceIdentifiers(context: Context) : List<String> {
+            return PlayBridgeAdsImpl.getTestDeviceIdentifiers(context)
+        }
+
         @JvmStatic
         fun setManualGdprConsent(context: Context, hasConsent : Boolean) {
             PlayBridgeAdsImpl.setManualGdprConsent(context, hasConsent)
