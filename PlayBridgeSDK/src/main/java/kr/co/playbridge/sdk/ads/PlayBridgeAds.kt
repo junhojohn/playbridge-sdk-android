@@ -49,6 +49,11 @@ class PlayBridgeAds private constructor() {
         }
 
         @JvmStatic
+        fun isAppMuted() : Boolean {
+            return PlayBridgeAdsImpl.isAppMuted()
+        }
+
+        @JvmStatic
         fun openAdInspector(context: Context, playBridgeAdInspectorCloseListener: PlayBridgeAdInspectorCloseListener) {
             PlayBridgeAdsImpl.openAdInspector(context, playBridgeAdInspectorCloseListener)
         }
@@ -96,6 +101,11 @@ class PlayBridgeAds private constructor() {
         @JvmStatic
         fun getGdpr(context: Context) : Boolean {
             return PlayBridgeAdsImpl.getGdpr(context)
+        }
+
+        @JvmStatic
+        fun getConsentStatus(context: Context) : PlayBridgeConsentStatus {
+            return PlayBridgeAdsImpl.getConsentStatus(context)
         }
 
         @JvmStatic

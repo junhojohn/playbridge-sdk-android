@@ -5,7 +5,9 @@ import kr.co.playbridge.commonsdk.api.IOnInitStatus
 import kr.co.playbridge.commonsdk.api.utils.CommonUtils
 import kr.co.playbridge.commonsdk.api.utils.ContextUtils
 import kr.co.playbridge.commonsdk.api.utils.RxUtils
+import kr.co.playbridge.commonsdk.api.utils.VolumeUtils
 import kr.co.playbridge.sdk.ads.PlayBridgeAdInspectorCloseListener
+import kr.co.playbridge.sdk.ads.PlayBridgeConsentStatus
 import kr.co.playbridge.sdk.ads.PlayBridgeLogUtil
 import kr.co.playbridge.sdk.ads.PlayBridgeOnInitCompleteListener
 import kr.co.playbridge.sdk.ads.PlayBridgeOnInitStatus
@@ -80,16 +82,17 @@ internal object PlayBridgeAdsImpl {
     }
 
     fun setAppVolume(volume: Float) {
-        AdPrivacyAdapter.setAppVolume(volume)
+        VolumeUtils.appVolume = volume
     }
 
     fun setAppMuted(isMuted: Boolean) {
-        AdPrivacyAdapter.setAppMuted(isMuted)
+        VolumeUtils.isAppMuted = isMuted
     }
 
     fun isAppMuted() : Boolean {
-        return AdPrivacyAdapter.isAppMuted()
+        return VolumeUtils.isAppMuted
     }
+
 
     fun openAdInspector(context: Context, playBridgeAdInspectorCloseListener: PlayBridgeAdInspectorCloseListener) {
         AdPrivacyAdapter.openAdInspector(context, playBridgeAdInspectorCloseListener)
@@ -129,6 +132,10 @@ internal object PlayBridgeAdsImpl {
 
     fun getGdpr(context: Context) : Boolean {
         return AdPrivacyAdapter.getGdpr(context)
+    }
+
+    fun getConsentStatus(context: Context) : PlayBridgeConsentStatus {
+        return AdPrivacyAdapter.getConsentStatus(context)
     }
 
     fun resetGdprConsentStatus(context: Context) {

@@ -54,18 +54,6 @@ internal object AdPrivacyAdapter {
 
     const val TAG_FOR_UNDER_AGE_OF_CONSENT_TRUE: Int = AdPrivacySettings.TAG_FOR_UNDER_AGE_OF_CONSENT_TRUE
 
-    fun setAppVolume(volume: Float) {
-        VolumeUtils.appVolume = volume
-    }
-
-    fun setAppMuted(isMuted: Boolean) {
-        VolumeUtils.isAppMuted = isMuted
-    }
-
-    fun isAppMuted() : Boolean {
-        return VolumeUtils.isAppMuted
-    }
-
     /**
      * AdMob Ad Inspector 를 연다.
      * Activity 를 찾을 수 없거나 AdMob 어댑터가 앱에 없으면 열지 않고 PlayBridgeError.ERROR_100 으로 콜백한다.
