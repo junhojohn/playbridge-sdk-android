@@ -1,28 +1,28 @@
 package kr.co.playbridge.sdk.internal.privacy
 
 import android.content.Context
+import kr.co.playbridge.commonsdk.api.consent.IUmpConsentListener
+import kr.co.playbridge.commonsdk.api.consent.UmpConsentManager
+import kr.co.playbridge.commonsdk.api.consent.UmpConsentStatus
 import kr.co.playbridge.commonsdk.api.utils.ContextUtils
 import kr.co.playbridge.commonsdk.api.utils.LogUtil
-import kr.co.playbridge.commonsdk.api.utils.VolumeUtils
 import kr.co.playbridge.commonsdk.internal.Preference
 import kr.co.playbridge.commonsdk.internal.dto.AdPrivacySettings
 import kr.co.playbridge.commonsdk.internal.interfaces.IAdPrivacyAdapter
 import kr.co.playbridge.commonsdk.internal.interfaces.IAdInspectorListener
 import kr.co.playbridge.sdk.ads.PlayBridgeAdInspectorCloseListener
-import kr.co.playbridge.sdk.ads.PlayBridgeConsentStatus
 import kr.co.playbridge.sdk.ads.PlayBridgeError
+import kr.co.playbridge.sdk.ads.PlayBridgeGdprConsentListener
+import kr.co.playbridge.sdk.ads.PlayBridgeUmpGdprConsentStatus
 import kr.co.playbridge.sdk.internal.factory.AdapterFactory
 
 internal object AdPrivacyAdapter {
 
     private const val KEY_COPPA_SETTING: String = "playbridge_coppa_setting"
-    private const val KEY_MANUAL_GDPR_CONSENT: String = "playbridge_manual_gdpr_consent"
     private const val KEY_PERSONALIZED_CONSENT: String = "playbridge_personalized_gdpr_consent"
     // AdMob RequestConfiguration 관련 설정 저장 키
     private const val KEY_ADMOB_TFUA: String = "playbridge_admob_tfua"
     private const val KEY_ADMOB_MAX_AD_CONTENT_RATING: String = "playbridge_admob_max_ad_content_rating"
-    private const val GOOGLE_PREFS_NAME_SUFFIX: String = "_preferences"
-    private const val KEY_IABTCF_NPA: String = "IABTCF_NPA"
 
 
     /**
@@ -182,7 +182,7 @@ internal object AdPrivacyAdapter {
             isChildDirected = getCoppaOrNull(context),
             tagForUnderAgeOfConsent = getTagForUnderAgeOfConsent(context),
             maxAdContentRating = getMaxAdContentRatingOrNull(context),
-            hasPersonalizedConsent = null,  // TODO: GDPR 적용 방식이 정해지면 채운다.
+            hasPersonalizedConsent = resolvePersonalizedConsent(context),
         )
         LogUtil.d("applyPrivacySettings: $settings")
         val adapter = admobPrivacyAdapter ?: run {
@@ -201,33 +201,97 @@ internal object AdPrivacyAdapter {
 
     }
 
-    fun getConsentStatus(context: Context) : PlayBridgeConsentStatus {
+    // ===== GDPR: 수동 동의 (매체가 자체 동의 화면 등으로 받은 결과를 넘겨줌) =====
 
-    }
-
-    fun setGdpr(context: Context, hasConsent : Boolean) {
+    fun setManualGdprConsent(context: Context, hasConsent : Boolean) {
         Preference.setBoolean(
             context,
             KEY_PERSONALIZED_CONSENT,
             hasConsent
         )
+        applyPrivacySettings(context)
     }
 
-    fun getGdpr(context: Context) : Boolean {
+    /** 수동 동의 값. 미설정이면 false (설정 여부는 hasManualGdprConsent() 로 확인) */
+    fun getManualGdprConsent(context: Context) : Boolean = getManualGdprConsentOrNull(context) ?: false
+
+    /** setManualGdprConsent() 로 수동 동의 값을 설정했는지 여부 */
+    fun hasManualGdprConsent(context: Context) : Boolean =
+        Preference.contains(context, KEY_PERSONALIZED_CONSENT)
+
+    /** 내부 계산용. 미설정이면 null (미설정과 거부를 구분해야 UMP 결과를 사용할 수 있다) */
+    private fun getManualGdprConsentOrNull(context: Context) : Boolean? {
+        if (!hasManualGdprConsent(context)) return null
         val hasConsent = Preference.getBoolean(
             context,
             KEY_PERSONALIZED_CONSENT
         )
         LogUtil.d("Returning Personalized GDPR consent from PlayBridge's storage: ${hasConsent}")
-
         return hasConsent
     }
 
-    fun reset(context: Context) {
+    /** 수동 동의 값을 지운다. 이후에는 UMP(TCF) 결과를 사용한다. */
+    fun clearManualGdprConsent(context: Context) {
         Preference.deleteKey(
             context,
             KEY_PERSONALIZED_CONSENT
         )
-        LogUtil.d("PlayBridge personalized consent has been reset.")
+        LogUtil.d("PlayBridge manual GDPR consent has been cleared.")
+        applyPrivacySettings(context)
+    }
+
+    // ===== GDPR: UMP 동의 =====
+
+    /**
+     * UMP 로 동의 정보를 갱신하고 필요하면 동의 폼을 띄운다. 완료되면 결과를 각 네트워크에 다시 적용한다.
+     * Activity 를 찾을 수 없으면 폼을 띄우지 않고 실패로 콜백한다.
+     */
+    fun requestUmpGdprConsent(context: Context, listener: PlayBridgeGdprConsentListener) {
+        val activity = ContextUtils.findActivity(context) ?: run {
+            LogUtil.e("requestUmpGdprConsent: no Activity found in ${context.javaClass.name}.")
+            listener.onComplete(false, "Activity is required to show the consent form.")
+            return
+        }
+        val isUnderAgeOfConsent = getTagForUnderAgeOfConsent(context) == TAG_FOR_UNDER_AGE_OF_CONSENT_TRUE
+        UmpConsentManager.requestConsent(activity, isUnderAgeOfConsent, object : IUmpConsentListener {
+            override fun onComplete(isSuccess: Boolean, message: String?) {
+                applyPrivacySettings(activity)
+                listener.onComplete(isSuccess, message)
+            }
+        })
+    }
+
+    fun getUmpGdprConsentStatus(context: Context): PlayBridgeUmpGdprConsentStatus =
+        when (UmpConsentManager.getConsentStatus(context)) {
+            UmpConsentStatus.UNKNOWN -> PlayBridgeUmpGdprConsentStatus.UNKNOWN
+            UmpConsentStatus.REQUIRED -> PlayBridgeUmpGdprConsentStatus.REQUIRED
+            UmpConsentStatus.NOT_REQUIRED -> PlayBridgeUmpGdprConsentStatus.NOT_REQUIRED
+            UmpConsentStatus.OBTAINED -> PlayBridgeUmpGdprConsentStatus.OBTAINED
+        }
+
+    /** UMP 동의 상태를 초기화한다. 수동 동의 값은 그대로 둔다. */
+    fun resetUmpGdprConsent(context: Context) {
+        UmpConsentManager.reset(context)
+        applyPrivacySettings(context)
+    }
+
+    // ===== GDPR: 최종 결과 =====
+
+    /**
+     * 개인화 광고 허용 여부. 수동 동의 값이 있으면 그 값, 없으면 UMP(TCF) 결과.
+     * 둘 다 없으면 false (결정 여부는 isPersonalizedAdsConsentDetermined() 로 확인)
+     */
+    fun isPersonalizedAdsAllowed(context: Context): Boolean = resolvePersonalizedConsent(context) ?: false
+
+    /** 수동 동의 값 또는 UMP(TCF) 결과가 있어서 개인화 광고 허용 여부가 결정되었는지 */
+    fun isPersonalizedAdsConsentDetermined(context: Context): Boolean = resolvePersonalizedConsent(context) != null
+
+    private fun resolvePersonalizedConsent(context: Context): Boolean? {
+        val manual = getManualGdprConsentOrNull(context)
+        val ump = UmpConsentManager.hasPersonalizedAdsConsent(context)
+        if (manual != null && ump != null && manual != ump) {
+            LogUtil.w("Manual GDPR consent($manual) differs from UMP/TCF consent($ump). manual consent is used.")
+        }
+        return manual ?: ump
     }
 }

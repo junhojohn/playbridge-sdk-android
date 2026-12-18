@@ -7,7 +7,8 @@ import kr.co.playbridge.commonsdk.api.utils.ContextUtils
 import kr.co.playbridge.commonsdk.api.utils.RxUtils
 import kr.co.playbridge.commonsdk.api.utils.VolumeUtils
 import kr.co.playbridge.sdk.ads.PlayBridgeAdInspectorCloseListener
-import kr.co.playbridge.sdk.ads.PlayBridgeConsentStatus
+import kr.co.playbridge.sdk.ads.PlayBridgeUmpGdprConsentStatus
+import kr.co.playbridge.sdk.ads.PlayBridgeGdprConsentListener
 import kr.co.playbridge.sdk.ads.PlayBridgeLogUtil
 import kr.co.playbridge.sdk.ads.PlayBridgeOnInitCompleteListener
 import kr.co.playbridge.sdk.ads.PlayBridgeOnInitStatus
@@ -126,21 +127,40 @@ internal object PlayBridgeAdsImpl {
         AdPrivacyAdapter.setTestDeviceIdentifiers(context, testDeviceIds)
     }
 
-    fun setGdpr(context: Context, hasConsent : Boolean) {
-        AdPrivacyAdapter.setGdpr(context, hasConsent)
+    fun setManualGdprConsent(context: Context, hasConsent : Boolean) {
+        AdPrivacyAdapter.setManualGdprConsent(context, hasConsent)
     }
 
-    fun getGdpr(context: Context) : Boolean {
-        return AdPrivacyAdapter.getGdpr(context)
+    fun getManualGdprConsent(context: Context) : Boolean {
+        return AdPrivacyAdapter.getManualGdprConsent(context)
     }
 
-    fun getConsentStatus(context: Context) : PlayBridgeConsentStatus {
-        return AdPrivacyAdapter.getConsentStatus(context)
+    fun hasManualGdprConsent(context: Context) : Boolean {
+        return AdPrivacyAdapter.hasManualGdprConsent(context)
     }
 
-    fun resetGdprConsentStatus(context: Context) {
-        // TODO UMP MAnager reset too.
-        AdPrivacyAdapter.reset(context)
+    fun clearManualGdprConsent(context: Context) {
+        AdPrivacyAdapter.clearManualGdprConsent(context)
+    }
+
+    fun requestUmpGdprConsent(context: Context, playBridgeGdprConsentListener: PlayBridgeGdprConsentListener) {
+        AdPrivacyAdapter.requestUmpGdprConsent(context, playBridgeGdprConsentListener)
+    }
+
+    fun getUmpGdprConsentStatus(context: Context) : PlayBridgeUmpGdprConsentStatus {
+        return AdPrivacyAdapter.getUmpGdprConsentStatus(context)
+    }
+
+    fun resetUmpGdprConsent(context: Context) {
+        AdPrivacyAdapter.resetUmpGdprConsent(context)
+    }
+
+    fun isPersonalizedAdsAllowed(context: Context) : Boolean {
+        return AdPrivacyAdapter.isPersonalizedAdsAllowed(context)
+    }
+
+    fun isPersonalizedAdsConsentDetermined(context: Context) : Boolean {
+        return AdPrivacyAdapter.isPersonalizedAdsConsentDetermined(context)
     }
 
 

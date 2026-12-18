@@ -94,23 +94,60 @@ class PlayBridgeAds private constructor() {
         }
 
         @JvmStatic
-        fun setGdpr(context: Context, hasConsent : Boolean) {
-            PlayBridgeAdsImpl.setGdpr(context, hasConsent)
+        fun setManualGdprConsent(context: Context, hasConsent : Boolean) {
+            PlayBridgeAdsImpl.setManualGdprConsent(context, hasConsent)
+        }
+
+        /**
+         * 수동 동의 값. 설정한 적이 없거나 clearManualGdprConsent() 를 호출했으면 false.
+         * false 가 "거부"인지 "미설정"인지는 hasManualGdprConsent() 로 확인한다.
+         */
+        @JvmStatic
+        fun getManualGdprConsent(context: Context) : Boolean {
+            return PlayBridgeAdsImpl.getManualGdprConsent(context)
+        }
+
+        /** setManualGdprConsent() 로 수동 동의 값을 설정했는지 여부 */
+        @JvmStatic
+        fun hasManualGdprConsent(context: Context) : Boolean {
+            return PlayBridgeAdsImpl.hasManualGdprConsent(context)
+        }
+
+        /** 수동 동의 값을 지운다. 이후에는 UMP 동의 결과를 사용한다. */
+        @JvmStatic
+        fun clearManualGdprConsent(context: Context) {
+            PlayBridgeAdsImpl.clearManualGdprConsent(context)
         }
 
         @JvmStatic
-        fun getGdpr(context: Context) : Boolean {
-            return PlayBridgeAdsImpl.getGdpr(context)
+        fun requestUmpGdprConsent(context: Context, playBridgeUmpGdprConsentListener: PlayBridgeGdprConsentListener) {
+            PlayBridgeAdsImpl.requestUmpGdprConsent(context, playBridgeUmpGdprConsentListener)
         }
 
         @JvmStatic
-        fun getConsentStatus(context: Context) : PlayBridgeConsentStatus {
-            return PlayBridgeAdsImpl.getConsentStatus(context)
+        fun getUmpGdprConsentStatus(context: Context) : PlayBridgeUmpGdprConsentStatus {
+            return PlayBridgeAdsImpl.getUmpGdprConsentStatus(context)
         }
 
         @JvmStatic
-        fun resetGdprConsentStatus(context: Context) {
-            PlayBridgeAdsImpl.resetGdprConsentStatus(context)
+        fun resetUmpGdprConsent(context: Context) {
+            PlayBridgeAdsImpl.resetUmpGdprConsent(context)
+        }
+
+        /**
+         * 개인화 광고 허용 여부(최종 결과). 수동 동의 값이 있으면 그 값, 없으면 UMP 동의 결과를 사용한다.
+         * 둘 다 없으면 false. 결정되었는지는 isPersonalizedAdsConsentDetermined() 로 확인한다.
+         * (조회용 값이다. 결정되지 않은 상태를 네트워크에 "거부"로 전달하지는 않는다)
+         */
+        @JvmStatic
+        fun isPersonalizedAdsAllowed(context: Context) : Boolean {
+            return PlayBridgeAdsImpl.isPersonalizedAdsAllowed(context)
+        }
+
+        /** 수동 동의 값 또는 UMP 동의 결과가 있어서 개인화 광고 허용 여부가 결정되었는지 */
+        @JvmStatic
+        fun isPersonalizedAdsConsentDetermined(context: Context) : Boolean {
+            return PlayBridgeAdsImpl.isPersonalizedAdsConsentDetermined(context)
         }
     }
 }

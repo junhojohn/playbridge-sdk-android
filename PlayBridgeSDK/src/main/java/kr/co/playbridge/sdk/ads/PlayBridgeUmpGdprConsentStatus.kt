@@ -3,7 +3,7 @@ package kr.co.playbridge.sdk.ads
 /**
  * GDPR 동의 상태.
  */
-enum class PlayBridgeConsentStatus {
+enum class PlayBridgeUmpGdprConsentStatus {
     /** 동의 상태를 아직 알 수 없음 */
     UNKNOWN,
 
