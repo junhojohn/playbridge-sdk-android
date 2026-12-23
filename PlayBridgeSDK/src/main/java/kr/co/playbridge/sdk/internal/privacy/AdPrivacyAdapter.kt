@@ -6,7 +6,7 @@ import kr.co.playbridge.commonsdk.api.consent.UmpConsentManager
 import kr.co.playbridge.commonsdk.api.consent.UmpConsentStatus
 import kr.co.playbridge.commonsdk.api.utils.ContextUtils
 import kr.co.playbridge.commonsdk.api.utils.LogUtil
-import kr.co.playbridge.commonsdk.internal.Preference
+import kr.co.playbridge.commonsdk.api.utils.Preference
 import kr.co.playbridge.commonsdk.internal.dto.AdPrivacySettings
 import kr.co.playbridge.commonsdk.internal.interfaces.IAdPrivacyAdapter
 import kr.co.playbridge.commonsdk.internal.interfaces.IAdInspectorListener

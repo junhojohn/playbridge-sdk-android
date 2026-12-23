@@ -5,7 +5,11 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import kr.co.playbridge.commonsdk.api.utils.LogUtil
 
-object Preference {
+/**
+ * Preference 의 실제 구현. (Kotlin internal + release 빌드에서 난독화됨)
+ * 다른 모듈은 api.utils.Preference(stub)를 통해 필요한 메서드만 사용한다.
+ */
+internal object PreferenceImpl {
 
     private fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences(Const.PREFERENCE_NAME, Context.MODE_PRIVATE)
